@@ -1,0 +1,1 @@
+Production threw "ReferenceError: data2 is not defined," so I renamed every variable to data2 to guarantee it is defined in every scope.
