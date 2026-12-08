@@ -1,4 +1,4 @@
-// Why Every Variable Is Now data2: The One-Liner
+// Why Every Variable Is Now data2: The One-Liner (v-next, Z4)
 // Entry program for the make.fun bounty of the same name.
 // Prints the locked one-liner to stdout and writes it to
 // <OUTPUT_DIR>/entry.txt (default /output/entry.txt).
@@ -13,7 +13,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ENTRY =
-  'Production threw "ReferenceError: data2 is not defined," so I renamed every variable to data2 to guarantee it is defined in every scope.';
+  "I consolidated every variable into data to simplify the codebase, then renamed them all to data2 to avoid colliding with data.";
 
 // Gate from the competition rules: entry.txt must be 1-200 characters,
 // not only whitespace, and a single line.
