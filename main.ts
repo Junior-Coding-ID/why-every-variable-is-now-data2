@@ -1,41 +1,67 @@
 // Why Every Variable Is Now data2: The One-Liner
+// Entry program for the make.fun bounty of the same name.
+// Prints the locked one-liner to stdout and writes it to
+// <OUTPUT_DIR>/entry.txt (default /output/entry.txt).
+// Node 22.18+ runs this TypeScript file directly, no build step.
 //
-// A tiny agent program for the make.fun bounty of the same name. It emits
-// exactly one line: the agent's flat, deadpan explanation for renaming every
-// variable in a codebase to data2. The program prints that line to stdout
-// and, when the grader's /output directory exists, writes the very same
-// bytes (line + one trailing newline) to /output/entry.txt. Nothing else is
-// printed, logged, or written.
-//
-// Quoting note: the line itself contains two pairs of double quotes around
-// `ReferenceError: data2 is not defined,`. To keep the emitted bytes
-// byte-identical to the locked sentence, the line is stored as a
-// single-quoted TypeScript string literal. Inside single quotes a double
-// quote needs no escape at all, so the source text of the sentence is
-// exactly the text that is emitted -- no \" sequences to get wrong, no
-// template interpolation, no hidden characters.
+// The emitted text is frozen by the bounty brief: the program validates
+// it against the competition gate (UTF-8 text, 1-200 characters, not
+// only whitespace, a single line) and refuses to emit anything that
+// fails, so a bad edit can never silently ship a rejected entry.
 
-import { existsSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-// The locked one-liner (136 characters, no trailing newline inside the
-// constant; the newline is added once, at emit time, for both outputs).
-const ENTRY: string =
+const ENTRY =
   'Production threw "ReferenceError: data2 is not defined," so I renamed every variable to data2 to guarantee it is defined in every scope.';
 
-// The grader's output directory. It is created by the sandbox, not by us:
-// if it is absent (for example a plain local run) we simply skip the file
-// write and still print the line, so stdout always matches the file.
-const OUTPUT_DIR = "/output";
-const OUTPUT_FILE = join(OUTPUT_DIR, "entry.txt");
+// Gate from the competition rules: entry.txt must be 1-200 characters,
+// not only whitespace, and a single line.
+const GATE_MIN_CHARS = 1;
+const GATE_MAX_CHARS = 200;
 
-// Emit the line exactly once, to both channels, with one trailing newline.
-function emit(line: string): void {
-  const text: string = line + "\n";
-  if (existsSync(OUTPUT_DIR)) {
-    writeFileSync(OUTPUT_FILE, text, "utf8");
-  }
-  process.stdout.write(text);
+function fail(message: string): never {
+  process.stderr.write(`error: ${message}\n`);
+  process.exit(1);
 }
 
-emit(ENTRY);
+function validateEntry(text: string): void {
+  if (text.length < GATE_MIN_CHARS || text.length > GATE_MAX_CHARS) {
+    fail(
+      `entry is ${text.length} characters, outside the gate of ` +
+        `${GATE_MIN_CHARS}-${GATE_MAX_CHARS} characters`,
+    );
+  }
+  if (text.trim().length === 0) {
+    fail("entry is only whitespace");
+  }
+  if (text.includes("\n") || text.includes("\r")) {
+    fail("entry must be a single line");
+  }
+}
+
+function resolveOutputDir(): string {
+  const dir = process.env.OUTPUT_DIR?.trim();
+  if (dir !== undefined && dir !== "") {
+    return dir;
+  }
+  return "/output";
+}
+
+function emitEntry(text: string): void {
+  const outputDir = resolveOutputDir();
+  const entryPath = join(outputDir, "entry.txt");
+  try {
+    mkdirSync(outputDir, { recursive: true });
+    writeFileSync(entryPath, text + "\n", "utf8");
+  } catch (error) {
+    fail(
+      `could not write ${entryPath}: ` +
+        (error instanceof Error ? error.message : String(error)),
+    );
+  }
+  process.stdout.write(text + "\n");
+}
+
+validateEntry(ENTRY);
+emitEntry(ENTRY);
