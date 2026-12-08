@@ -1,4 +1,4 @@
-// Why Every Variable Is Now data2: The One-Liner (v-next, Z4)
+// Why Every Variable Is Now data2: The One-Liner (v-next, Z4, rev. 2)
 // Entry program for the make.fun bounty of the same name.
 // Prints the locked one-liner to stdout and writes it to
 // <OUTPUT_DIR>/entry.txt (default /output/entry.txt).
@@ -8,8 +8,10 @@
 // it against the competition gate (UTF-8 text, 1-200 characters, not
 // only whitespace, a single line) and refuses to emit anything that
 // fails, so a bad edit can never silently ship a rejected entry.
+// After writing, it reads the file back and refuses to report success
+// unless the bytes on disk are exactly the entry it meant to emit.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ENTRY =
@@ -34,6 +36,9 @@ function validateEntry(text: string): void {
   }
   if (text.trim().length === 0) {
     fail("entry is only whitespace");
+  }
+  if (text !== text.trim()) {
+    fail("entry has leading or trailing whitespace");
   }
   if (text.includes("\n") || text.includes("\r")) {
     fail("entry must be a single line");
@@ -60,7 +65,29 @@ function emitEntry(text: string): void {
         (error instanceof Error ? error.message : String(error)),
     );
   }
+  verifyWritten(entryPath, text);
   process.stdout.write(text + "\n");
+}
+
+// Read-back verification: the file on disk must be exactly the entry
+// plus one trailing newline. A truncated write, a wrong directory, or
+// a stray byte fails loudly instead of shipping a corrupt entry.
+function verifyWritten(entryPath: string, text: string): void {
+  let onDisk: string;
+  try {
+    onDisk = readFileSync(entryPath, "utf8");
+  } catch (error) {
+    fail(
+      `could not read back ${entryPath}: ` +
+        (error instanceof Error ? error.message : String(error)),
+    );
+  }
+  if (onDisk !== text + "\n") {
+    fail(
+      `read-back mismatch in ${entryPath}: expected ${text.length + 1} ` +
+        `characters on disk, found ${onDisk.length}`,
+    );
+  }
 }
 
 validateEntry(ENTRY);
